@@ -1,0 +1,6 @@
+{
+  "name": "Liên Hoa — Thời Báo Phật Giáo",
+  "description": "Cổng thông tin tổng hợp tin tức và video Phật giáo Việt Nam.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
