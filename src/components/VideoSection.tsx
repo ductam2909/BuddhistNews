@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { BuddhistVideo, VideosApiResponse } from '../types/news';
 import { formatRelativeVi } from '../utils/formatters';
+import { fetchApiJson } from '../utils/api';
 
 interface VideoSectionProps {
   savedVideos: BuddhistVideo[];
@@ -106,9 +107,10 @@ export function VideoSection({
         params.set('lang', 'vi');
         if (opts.refresh) params.set('refresh', 'true');
 
-        const res = await fetch(`/api/videos?${params.toString()}`);
-        if (!res.ok) throw new Error(`Máy chủ phản hồi lỗi ${res.status}`);
-        const data = (await res.json()) as VideosApiResponse;
+        const data = await fetchApiJson<VideosApiResponse>(
+          `/api/videos?${params.toString()}`,
+          'Không thể tải danh sách video Phật giáo lúc này.'
+        );
         setVideos(data.videos || []);
         setFetchedAt(data.fetchedAt || new Date().toISOString());
       } catch (err) {

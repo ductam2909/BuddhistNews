@@ -25,6 +25,7 @@ import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { VideoSection } from './components/VideoSection';
 import { formatRelativeVi, getBuddhistEraYear } from './utils/formatters';
 import { getLunarDayInfo } from './utils/vietnameseLunar';
+import { fetchApiJson } from './utils/api';
 
 const SAVED_STORAGE_KEY = 'lienhoa_saved_articles_v1';
 const SAVED_VIDEOS_KEY = 'lienhoa_saved_videos_v1';
@@ -139,11 +140,10 @@ export default function App() {
     setError(null);
 
     try {
-      const res = await fetch(`/api/news${forceRefresh ? '?refresh=true' : ''}`);
-      if (!res.ok) {
-        throw new Error(`Máy chủ phản hồi mã lỗi ${res.status}`);
-      }
-      const data = (await res.json()) as NewsApiResponse;
+      const data = await fetchApiJson<NewsApiResponse>(
+        `/api/news${forceRefresh ? '?refresh=true' : ''}`,
+        'Không thể tải tin tức Phật giáo trực tuyến lúc này.'
+      );
       setArticles(data.articles || []);
       setFetchedAt(data.fetchedAt || new Date().toISOString());
     } catch (err) {
@@ -161,9 +161,8 @@ export default function App() {
   useEffect(() => {
     loadNews(false);
     const loadPreviewVideos = (force = false) => {
-      fetch(`/api/videos${force ? '?refresh=true' : ''}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: VideosApiResponse | null) => {
+      fetchApiJson<VideosApiResponse>(`/api/videos${force ? '?refresh=true' : ''}`)
+        .then((data) => {
           if (data?.videos) setPreviewVideos(data.videos);
         })
         .catch(() => {

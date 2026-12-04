@@ -1571,10 +1571,17 @@ async function startServer() {
     }
   });
 
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint không tồn tại.' });
+  });
+
   const distPath = path.resolve(__dirname, 'dist');
   const distIndexPath = path.join(distPath, 'index.html');
   const shouldServeStatic =
-    process.env.NODE_ENV === 'production' && fs.existsSync(distIndexPath);
+    fs.existsSync(distIndexPath) &&
+    (process.env.NODE_ENV === 'production' ||
+      process.argv.includes('--production') ||
+      process.env.npm_lifecycle_event === 'start');
 
   if (!shouldServeStatic) {
     const { createServer: createViteServer } = await import('vite');

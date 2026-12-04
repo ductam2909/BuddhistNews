@@ -8,6 +8,7 @@ import type {
 } from '../types/news';
 import { ArticleImage } from './ArticleImage';
 import { formatRelativeVi } from '../utils/formatters';
+import { fetchApiJson } from '../utils/api';
 
 interface HandbookSectionProps {
   savedArticles: NewsArticle[];
@@ -48,11 +49,10 @@ export function HandbookSection({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/handbook${force ? '?refresh=true' : ''}`);
-      if (!res.ok) {
-        throw new Error(`Không thể tải mục cẩm nang (mã ${res.status})`);
-      }
-      const data = (await res.json()) as HandbookApiResponse;
+      const data = await fetchApiJson<HandbookApiResponse>(
+        `/api/handbook${force ? '?refresh=true' : ''}`,
+        'Không thể tải bài viết cẩm nang lúc này.'
+      );
       setArticles(data.articles || []);
     } catch (err) {
       setError(

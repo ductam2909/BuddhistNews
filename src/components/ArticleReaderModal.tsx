@@ -3,6 +3,7 @@ import { Bookmark, BookmarkCheck, ExternalLink, Loader2, X } from 'lucide-react'
 import type { ArticleReaderResponse, NewsArticle, ReaderBlock } from '../types/news';
 import { ArticleImage } from './ArticleImage';
 import { formatFullDateVi } from '../utils/formatters';
+import { fetchApiJson } from '../utils/api';
 
 interface ArticleReaderModalProps {
   article: NewsArticle | null;
@@ -44,11 +45,10 @@ export function ArticleReaderModal({
       setLoading(true);
       setBlocks([]);
 
-      fetch(`/api/article?url=${encodeURIComponent(article.link)}`)
-        .then(async (res) => {
-          if (!res.ok) throw new Error('Không thể tải nội dung đầy đủ');
-          return (await res.json()) as ArticleReaderResponse;
-        })
+      fetchApiJson<ArticleReaderResponse>(
+        `/api/article?url=${encodeURIComponent(article.link)}`,
+        'Không thể tải nội dung đầy đủ'
+      )
         .then((data) => {
           if (cancelled) return;
           setBlocks(data.blocks || []);
