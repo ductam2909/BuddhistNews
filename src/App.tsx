@@ -25,7 +25,8 @@ import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { VideoSection } from './components/VideoSection';
 import { formatRelativeVi, getBuddhistEraYear } from './utils/formatters';
 import { getLunarDayInfo } from './utils/vietnameseLunar';
-import { fetchApiJson } from './utils/api';
+import { ApiUnavailableError, fetchApiJson } from './utils/api';
+import { fetchNewsClientFallback, fetchVideosClientFallback } from './utils/clientFeeds';
 
 const SAVED_STORAGE_KEY = 'lienhoa_saved_articles_v1';
 const SAVED_VIDEOS_KEY = 'lienhoa_saved_videos_v1';
@@ -140,10 +141,19 @@ export default function App() {
     setError(null);
 
     try {
-      const data = await fetchApiJson<NewsApiResponse>(
-        `/api/news${forceRefresh ? '?refresh=true' : ''}`,
-        'Không thể tải tin tức Phật giáo trực tuyến lúc này.'
-      );
+      let data: NewsApiResponse;
+      try {
+        data = await fetchApiJson<NewsApiResponse>(
+          `/api/news${forceRefresh ? '?refresh=true' : ''}`,
+          'Không thể tải tin tức Phật giáo trực tuyến lúc này.'
+        );
+      } catch (apiErr) {
+        if (apiErr instanceof ApiUnavailableError) {
+          data = await fetchNewsClientFallback(forceRefresh);
+        } else {
+          throw apiErr;
+        }
+      }
       setArticles(data.articles || []);
       setFetchedAt(data.fetchedAt || new Date().toISOString());
     } catch (err) {
@@ -162,6 +172,12 @@ export default function App() {
     loadNews(false);
     const loadPreviewVideos = (force = false) => {
       fetchApiJson<VideosApiResponse>(`/api/videos${force ? '?refresh=true' : ''}`)
+        .catch((err) => {
+          if (err instanceof ApiUnavailableError) {
+            return fetchVideosClientFallback('', force);
+          }
+          throw err;
+        })
         .then((data) => {
           if (data?.videos) setPreviewVideos(data.videos);
         })

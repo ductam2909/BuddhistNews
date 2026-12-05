@@ -3,7 +3,8 @@ import { Bookmark, BookmarkCheck, ExternalLink, Loader2, X } from 'lucide-react'
 import type { ArticleReaderResponse, NewsArticle, ReaderBlock } from '../types/news';
 import { ArticleImage } from './ArticleImage';
 import { formatFullDateVi } from '../utils/formatters';
-import { fetchApiJson } from '../utils/api';
+import { ApiUnavailableError, fetchApiJson } from '../utils/api';
+import { fetchArticleClientFallback } from '../utils/clientFeeds';
 
 interface ArticleReaderModalProps {
   article: NewsArticle | null;
@@ -49,6 +50,12 @@ export function ArticleReaderModal({
         `/api/article?url=${encodeURIComponent(article.link)}`,
         'Không thể tải nội dung đầy đủ'
       )
+        .catch((err) => {
+          if (err instanceof ApiUnavailableError) {
+            return fetchArticleClientFallback(article.link);
+          }
+          throw err;
+        })
         .then((data) => {
           if (cancelled) return;
           setBlocks(data.blocks || []);

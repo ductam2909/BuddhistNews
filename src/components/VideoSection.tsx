@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import type { BuddhistVideo, VideosApiResponse } from '../types/news';
 import { formatRelativeVi } from '../utils/formatters';
-import { fetchApiJson } from '../utils/api';
+import { ApiUnavailableError, fetchApiJson } from '../utils/api';
+import { fetchVideosClientFallback } from '../utils/clientFeeds';
 
 interface VideoSectionProps {
   savedVideos: BuddhistVideo[];
@@ -107,10 +108,19 @@ export function VideoSection({
         params.set('lang', 'vi');
         if (opts.refresh) params.set('refresh', 'true');
 
-        const data = await fetchApiJson<VideosApiResponse>(
-          `/api/videos?${params.toString()}`,
-          'Không thể tải danh sách video Phật giáo lúc này.'
-        );
+        let data: VideosApiResponse;
+        try {
+          data = await fetchApiJson<VideosApiResponse>(
+            `/api/videos?${params.toString()}`,
+            'Không thể tải danh sách video Phật giáo lúc này.'
+          );
+        } catch (apiErr) {
+          if (apiErr instanceof ApiUnavailableError) {
+            data = await fetchVideosClientFallback(opts.q || '', Boolean(opts.refresh));
+          } else {
+            throw apiErr;
+          }
+        }
         setVideos(data.videos || []);
         setFetchedAt(data.fetchedAt || new Date().toISOString());
       } catch (err) {
